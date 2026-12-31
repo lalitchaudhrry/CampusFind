@@ -50,3 +50,8 @@ Tests: `./mvnw test`. They use an in-memory database, so MySQL is not needed.
 ## Deploy
 
 `deploy/` holds the files for AWS: the API runs as a small container on a shared server behind API Gateway, and the website is on Amplify.
+
+- Website: https://main.d2qtxgbkdh5sqo.amplifyapp.com
+- API: https://u6gisvub6e.execute-api.ap-southeast-2.amazonaws.com/api/stats
+
+Build the website with `VITE_API_URL` set to the API address, then upload the contents of `dist` as a zip. To update the API, follow the notes at the top of `deploy/docker-compose.yml`. Build the jar on your own computer, because the server has little memory.
