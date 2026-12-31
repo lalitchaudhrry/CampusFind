@@ -1,27 +1,23 @@
-//
-// Source code recreated from a .class file by IntelliJ IDEA
-// (powered by Fernflower decompiler)
-//
-
 package com.lalit.campusfind.service;
 
 import com.lalit.campusfind.dto.UserResponse;
 import com.lalit.campusfind.entity.User;
+import com.lalit.campusfind.exception.ApiException;
 import com.lalit.campusfind.repository.UserRepository;
-import lombok.Generated;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 @Service
+@RequiredArgsConstructor
 public class UserService {
+
     private final UserRepository userRepository;
 
-    public UserResponse getProfile(String email) {
-        User user = (User)this.userRepository.findByEmail(email).orElseThrow();
-        return UserResponse.builder().id(user.getId()).fullName(user.getFullName()).email(user.getEmail()).phone(user.getPhone()).build();
+    public User getUser(String email) {
+        return userRepository.findByEmail(email).orElseThrow(() -> ApiException.notFound("Account not found"));
     }
 
-    @Generated
-    public UserService(final UserRepository userRepository) {
-        this.userRepository = userRepository;
+    public UserResponse getProfile(String email) {
+        return UserResponse.from(getUser(email));
     }
 }

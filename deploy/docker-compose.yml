@@ -1,0 +1,53 @@
+# The API on a small server it shares with two other apps.
+# It uses the MySQL container that is already there, with its own database and its own user.
+# Needs, next to this file:
+#   .env      DB_PASSWORD, JWT_SECRET and ALLOWED_ORIGINS
+#   app/      java -Djarmode=tools -jar campusfind.jar extract --destination app
+#   cache/    owned by 1003. Holds app.jsa, which makes the app start faster and use less memory.
+#             Make it again after every update: docker compose run --rm archive
+name: campusfind
+x-app: &app
+  image: eclipse-temurin:21-jre
+  user: "1003:1003"
+  # Hard limits: when memory is short this app swaps, not the other two
+  mem_limit: 180m
+  memswap_limit: 500m
+  cpus: 0.8
+  oom_score_adj: 900
+  environment:
+    JAVA_TOOL_OPTIONS: >-
+      -Xms16m -Xmx56m -Xss256k -XX:+UseSerialGC -XX:TieredStopAtLevel=1
+      -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=20
+      -XX:MaxMetaspaceSize=128m -XX:ReservedCodeCacheSize=40m
+    DB_URL: jdbc:mysql://db:3306/campusfind
+    DB_USERNAME: campusfind
+    DB_PASSWORD: ${DB_PASSWORD:?set it in .env}
+    JWT_SECRET: ${JWT_SECRET:?set it in .env}
+    ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:?set it in .env}
+    DEMO_MODE: "true"
+    SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: 2
+    SERVER_TOMCAT_THREADS_MAX: 8
+  volumes:
+    - ./app:/app:ro
+    - ./cache:/cache
+  networks: [shared]
+  logging:
+    options: {max-size: 5m, max-file: "2"}
+
+services:
+  api:
+    <<: *app
+    container_name: campusfind-api
+    restart: unless-stopped
+    command: java -XX:SharedArchiveFile=/cache/app.jsa -jar /app/app.jar
+    ports:
+      - "8082:8081"
+  archive:
+    <<: *app
+    profiles: [tools]
+    command: java -XX:ArchiveClassesAtExit=/cache/app.jsa -Dspring.context.exit=onRefresh -jar /app/app.jar
+
+networks:
+  shared:
+    name: springbites_default
+    external: true
